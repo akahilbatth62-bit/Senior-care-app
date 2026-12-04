@@ -21,8 +21,16 @@ function createApp() {
   if (!env.isTest) app.use(morgan('dev')); // request logging (quiet during tests)
 
   // Slow down password guessing: max 20 login/register attempts per 15 minutes per IP.
+  // Only these two routes: /auth/me runs on every page load and must not be limited.
   if (!env.isTest) {
-    app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true }));
+    const authLimiter = rateLimit({
+      windowMs: 15 * 60 * 1000,
+      limit: 20,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: { message: 'Too many attempts. Please wait 15 minutes and try again.' } },
+    });
+    app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
   }
 
   app.use('/api', routes);
