@@ -9,7 +9,15 @@ const jsxA11y = require('eslint-plugin-jsx-a11y');
 const prettier = require('eslint-config-prettier');
 
 module.exports = [
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'server/.data/**'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      'server/.data/**',
+      '.mongodb-binaries/**',
+    ],
+  },
   js.configs.recommended,
 
   // Node / Express code (CommonJS)
