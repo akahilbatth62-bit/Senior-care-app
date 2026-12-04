@@ -96,7 +96,9 @@ export default function SchedulePage() {
         </button>,
       );
     }
-    if (['pending', 'accepted'].includes(b.status)) {
+    // Same rules as the server: seniors cancel pending/accepted; caregivers decline pending
+    // requests and can only cancel bookings they already accepted.
+    if (b.status === 'accepted' || (isSenior && b.status === 'pending')) {
       btns.push(
         <button
           key="x"
@@ -148,49 +150,51 @@ export default function SchedulePage() {
       ) : error ? (
         <Alert type="error">{error.message}</Alert>
       ) : data.bookings.length ? (
-        <ul className="list-plain card">
-          {data.bookings.map((b) => {
-            const other = isSenior ? b.caregiver : b.senior;
-            const hours =
-              (Number(b.endTime.slice(0, 2)) * 60 +
-                Number(b.endTime.slice(3)) -
-                (Number(b.startTime.slice(0, 2)) * 60 + Number(b.startTime.slice(3)))) /
-              60;
-            return (
-              <li key={b._id}>
-                <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <h2 style={{ fontSize: '1.2rem', margin: 0 }}>
-                    {formatDate(b.date)}, {formatTime(b.startTime)} – {formatTime(b.endTime)}
-                  </h2>
-                  <StatusBadge status={b.status} />
-                </div>
-                <p style={{ margin: '0.25rem 0' }}>
-                  {SERVICE_LABELS[b.service]} {isSenior ? 'with' : 'for'}{' '}
-                  {isSenior ? (
-                    <Link to={`/caregivers/${other._id}`}>{other.name}</Link>
-                  ) : (
-                    other.name
+        <div className="card">
+          <ul className="list-plain">
+            {data.bookings.map((b) => {
+              const other = isSenior ? b.caregiver : b.senior;
+              const hours =
+                (Number(b.endTime.slice(0, 2)) * 60 +
+                  Number(b.endTime.slice(3)) -
+                  (Number(b.startTime.slice(0, 2)) * 60 + Number(b.startTime.slice(3)))) /
+                60;
+              return (
+                <li key={b._id}>
+                  <div className="row" style={{ justifyContent: 'space-between' }}>
+                    <h2 style={{ fontSize: '1.2rem', margin: 0 }}>
+                      {formatDate(b.date)}, {formatTime(b.startTime)} – {formatTime(b.endTime)}
+                    </h2>
+                    <StatusBadge status={b.status} />
+                  </div>
+                  <p style={{ margin: '0.25rem 0' }}>
+                    {SERVICE_LABELS[b.service]} {isSenior ? 'with' : 'for'}{' '}
+                    {isSenior ? (
+                      <Link to={`/caregivers/${other._id}`}>{other.name}</Link>
+                    ) : (
+                      other.name
+                    )}
+                    {other.city && <span className="muted"> ({other.city})</span>} ·{' '}
+                    {formatMoney(b.hourlyRate)}/h · est. {formatMoney(b.hourlyRate * hours)}
+                  </p>
+                  {b.notes && <p className="muted">Notes: {b.notes}</p>}
+                  {b.reviewed && <p className="muted">✓ You reviewed this visit.</p>}
+                  <div className="row">{actions(b)}</div>
+                  {reviewing === b._id && (
+                    <ReviewForm
+                      booking={b}
+                      onDone={async (text) => {
+                        setReviewing(null);
+                        setMessage({ type: 'success', text });
+                        await reload();
+                      }}
+                    />
                   )}
-                  {other.city && <span className="muted"> ({other.city})</span>} ·{' '}
-                  {formatMoney(b.hourlyRate)}/h · est. {formatMoney(b.hourlyRate * hours)}
-                </p>
-                {b.notes && <p className="muted">Notes: {b.notes}</p>}
-                {b.reviewed && <p className="muted">✓ You reviewed this visit.</p>}
-                <div className="row">{actions(b)}</div>
-                {reviewing === b._id && (
-                  <ReviewForm
-                    booking={b}
-                    onDone={async (text) => {
-                      setReviewing(null);
-                      setMessage({ type: 'success', text });
-                      await reload();
-                    }}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : (
         <p className="empty">
           No bookings here. {isSenior && <Link to="/caregivers">Find a caregiver to book</Link>}
