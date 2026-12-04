@@ -4,14 +4,11 @@ describe('Reporting a user', () => {
   test('a user reports another user; response reminds to call 911 in an emergency', async () => {
     const senior = await registerUser('senior');
     const cg = await createCaregiver();
-    const res = await api()
-      .post('/api/reports')
-      .set('Authorization', senior.auth)
-      .send({
-        reportedUserId: cg.user._id,
-        reason: 'no-show',
-        details: 'Did not arrive for my visit.',
-      });
+    const res = await api().post('/api/reports').set('Authorization', senior.auth).send({
+      reportedUserId: cg.user._id,
+      reason: 'no-show',
+      details: 'Did not arrive for my visit.',
+    });
     expect(res.status).toBe(201);
     expect(res.body.message).toMatch(/911/);
   });
@@ -24,28 +21,22 @@ describe('Reporting a user', () => {
       .set('Authorization', senior.auth)
       .send({ reportedUserId: cg.user._id, reason: 'bored', details: 'x' });
     expect(bad.status).toBe(400);
-    const self = await api()
-      .post('/api/reports')
-      .set('Authorization', senior.auth)
-      .send({
-        reportedUserId: senior.user._id,
-        reason: 'other',
-        details: 'Reporting myself here.',
-      });
+    const self = await api().post('/api/reports').set('Authorization', senior.auth).send({
+      reportedUserId: senior.user._id,
+      reason: 'other',
+      details: 'Reporting myself here.',
+    });
     expect(self.status).toBe(400);
   });
 
   test('only admins can list and update reports', async () => {
     const senior = await registerUser('senior');
     const cg = await createCaregiver();
-    const created = await api()
-      .post('/api/reports')
-      .set('Authorization', senior.auth)
-      .send({
-        reportedUserId: cg.user._id,
-        reason: 'harassment',
-        details: 'Rude messages repeatedly.',
-      });
+    const created = await api().post('/api/reports').set('Authorization', senior.auth).send({
+      reportedUserId: cg.user._id,
+      reason: 'harassment',
+      details: 'Rude messages repeatedly.',
+    });
 
     expect((await api().get('/api/reports').set('Authorization', senior.auth)).status).toBe(403);
 
