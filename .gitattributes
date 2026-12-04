@@ -1,0 +1,2 @@
+# Keep LF line endings in the repo so Prettier's check passes on Windows CI too
+* text=auto eol=lf

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+*.log
+.DS_Store
+Thumbs.db
+# Local MongoDB data folder used by the in-memory/local fallback database
+server/.data/
+.vscode/
+.idea/
+.mongodb-binaries/
