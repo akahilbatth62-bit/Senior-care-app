@@ -1,0 +1,51 @@
+.figure {
+  margin: 0;
+}
+
+.caption {
+  font-weight: 700;
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border: 1px solid #d5d9e0;
+  border-radius: var(--radius);
+}
+
+.grid {
+  stroke: #d5d9e0;
+  stroke-width: 1;
+}
+
+.tick {
+  font-size: 18px;
+  fill: #474747;
+}
+
+.legend {
+  list-style: none;
+  display: flex;
+  gap: 1.5rem;
+  padding: 0;
+  margin: 0.5rem 0;
+  flex-wrap: wrap;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.details summary {
+  cursor: pointer;
+  min-height: var(--target-size);
+  display: flex;
+  align-items: center;
+  color: var(--color-primary);
+  font-weight: 600;
+}

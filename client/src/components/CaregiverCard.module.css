@@ -1,0 +1,47 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Hovering/focusing anywhere on the card highlights it (big, easy target). */
+.card:hover,
+.card:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.4rem;
+}
+
+.name {
+  margin: 0;
+}
+
+/* "Stretched link": the link's click area covers the whole card. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.services {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
