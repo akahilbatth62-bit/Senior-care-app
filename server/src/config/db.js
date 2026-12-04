@@ -3,9 +3,10 @@
  *
  * Two modes:
  * 1. MONGODB_URI is set (e.g. MongoDB Atlas)  -> connect to that real database.
- * 2. MONGODB_URI is empty (local demo)        -> start a MongoDB process ourselves using
- *    mongodb-memory-server. WHY? Beginners (especially on Windows) can run the whole app
- *    without installing or configuring MongoDB. The binary is downloaded once and cached.
+ * 2. MONGODB_URI is empty (local demo / free hosting) -> start a MongoDB process ourselves
+ *    using mongodb-memory-server. WHY? Beginners (especially on Windows) can run the whole app
+ *    without installing or configuring MongoDB, and a free Render service needs no paid
+ *    database. The binary is downloaded once (during `npm install`) and cached.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,7 +18,11 @@ let localServer = null;
 async function startLocalMongo() {
   // Required lazily so production deployments never load it.
   const { MongoMemoryServer } = require('mongodb-memory-server');
-  const instance = {};
+  const instance = {
+    // Keep MongoDB's memory cache small (default can be hundreds of MB). This lets the API
+    // + database fit in a 512 MB free hosting plan (e.g. Render free tier).
+    args: ['--wiredTigerCacheSizeGB', String(env.localDbCacheGb)],
+  };
   if (env.localDbPersist) {
     // Storing data in a folder (instead of RAM only) keeps your demo data between restarts.
     const dbPath = path.join(__dirname, '..', '..', '.data', 'db');

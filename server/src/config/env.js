@@ -15,6 +15,7 @@ const env = {
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGODB_URI || '',
   localDbPersist: process.env.LOCAL_DB_PERSIST !== 'false',
+  localDbCacheGb: Number(process.env.LOCAL_DB_CACHE_GB) || 0.25,
   jwtSecret: process.env.JWT_SECRET || 'dev-only-insecure-secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
