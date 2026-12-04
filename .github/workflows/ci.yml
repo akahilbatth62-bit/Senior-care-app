@@ -75,10 +75,14 @@ jobs:
           node server/src/server.js > server.log 2>&1 &
           for i in $(seq 1 90); do curl -sf localhost:10000/api/health-check && break; sleep 2; done
           curl -sf localhost:10000/api/health-check
-          curl -sf localhost:10000/ | grep -q '<div id="root">'
-          curl -sf -H 'Accept: text/html' localhost:10000/dashboard | grep -q '<div id="root">'
-          curl -sf -X POST localhost:10000/api/auth/login -H 'Content-Type: application/json' \
-            -d '{"email":"margaret@careconnect.demo","password":"CareDemo123"}' | grep -q token
+          # Save each response first, then check it (avoids curl | grep -q pipe errors).
+          home=$(curl -sf localhost:10000/)
+          grep -q '<div id="root">' <<< "$home"
+          page=$(curl -sf -H 'Accept: text/html' localhost:10000/dashboard)
+          grep -q '<div id="root">' <<< "$page"
+          login=$(curl -sf -X POST localhost:10000/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"margaret@careconnect.demo","password":"CareDemo123"}')
+          grep -q token <<< "$login"
           echo "Smoke test passed"
       - name: Server log
         if: always()
