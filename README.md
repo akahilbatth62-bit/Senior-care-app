@@ -6,7 +6,7 @@ CareConnect is a full-stack web app that helps **seniors manage their health** (
 appointments, vitals) and **book trusted caregivers**, with accessibility for older adults built
 in from the start.
 
-> Portfolio project: React + Express + MongoDB, with 98 automated tests, CI on Linux and
+> Portfolio project: React + Express + MongoDB, with 103 automated tests, CI on Linux and
 > Windows, and a beginner-friendly [LEARNING.md](LEARNING.md) that explains how everything works.
 
 ![Senior dashboard](docs/screenshots/senior-dashboard.png)
@@ -22,6 +22,7 @@ in from the start.
 - [Quick start on Windows](#quick-start-on-windows)
 - [Demo logins](#demo-logins)
 - [Environment variables](#environment-variables)
+- [Deploy for free on Render](#deploy-for-free-on-render)
 - [Using MongoDB Atlas (real deployment)](#using-mongodb-atlas-real-deployment)
 - [npm scripts](#npm-scripts)
 - [API endpoints](#api-endpoints)
@@ -177,23 +178,103 @@ More seeded users: seniors `rajinder@`, `eleanor@`, `giuseppe@`; caregivers `jam
 
 `server/.env` (copied from [`server/.env.example`](server/.env.example)):
 
-| Variable           | Default                 | Purpose                                                                                                                 |
-| ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `PORT`             | `5000`                  | API port                                                                                                                |
-| `MONGODB_URI`      | _(empty)_               | Empty = local demo database. Set it to an Atlas connection string for real deployments                                  |
-| `LOCAL_DB_PERSIST` | `true`                  | Local mode only: keep data in `server/.data`. Set `false` for a fresh in-memory DB on every start                       |
-| `JWT_SECRET`       | placeholder             | Secret used to sign login tokens. **Must** be a long random value in production (the server refuses to start otherwise) |
-| `JWT_EXPIRES_IN`   | `7d`                    | How long a login lasts                                                                                                  |
-| `CLIENT_ORIGIN`    | `http://localhost:5173` | Allowed CORS origin (your deployed front-end URL)                                                                       |
-| `NODE_ENV`         | `development`           | `production` turns on the strict secret check                                                                           |
+| Variable            | Default                 | Purpose                                                                                                                 |
+| ------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `PORT`              | `5000`                  | API port                                                                                                                |
+| `MONGODB_URI`       | _(empty)_               | Empty = local demo database. Set it to an Atlas connection string for real deployments                                  |
+| `LOCAL_DB_PERSIST`  | `true`                  | Local mode only: keep data in `server/.data`. Set `false` for a fresh in-memory DB on every start                       |
+| `LOCAL_DB_CACHE_GB` | `0.25`                  | Local mode only: MongoDB memory cache, kept small to fit a 512 MB free plan                                             |
+| `JWT_SECRET`        | placeholder             | Secret used to sign login tokens. **Must** be a long random value in production (the server refuses to start otherwise) |
+| `JWT_EXPIRES_IN`    | `7d`                    | How long a login lasts                                                                                                  |
+| `CLIENT_ORIGIN`     | `http://localhost:5173` | Allowed CORS origin. Only needed if the front end is hosted separately (not needed on Render, which uses one origin)    |
+| `NODE_ENV`          | `development`           | `production` turns on the strict secret check and trusts the host's proxy (for correct rate limiting)                   |
 
 `client/.env` (copied from [`client/.env.example`](client/.env.example)):
 
 | Variable       | Default   | Purpose                                                                                                                       |
 | -------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL` | _(empty)_ | Empty = use the Vite dev proxy (`/api`). In production, set the full API URL, e.g. `https://careconnect-api.onrender.com/api` |
+| `VITE_API_URL` | _(empty)_ | Empty = call `/api` on the same origin (Vite proxy in dev, Express in production). Only set it if the API is hosted elsewhere |
 
 `.env` files are git-ignored. Never commit real secrets.
+
+## Deploy for free on Render
+
+CareConnect deploys as **one free Render web service**. Express serves the API under `/api`
+**and** the built React app for every other URL, so there's one URL and no CORS setup.
+
+**How the database works on the free plan:** Render's free web services have no persistent disk
+and go to sleep after about 15 minutes without visitors. So the app runs its **own in-memory
+MongoDB** (mongodb-memory-server) and **loads the demo data automatically every time it
+starts**. Anything you create is reset when the service restarts or wakes up. That's ideal for a
+portfolio demo, because visitors always see clean demo data. To keep data permanently, add a free
+MongoDB Atlas database (step 7).
+
+Everything is configured in [`render.yaml`](render.yaml) (a Render "Blueprint"):
+
+| Setting                                            | Value                                   | Why                                                                                                |
+| -------------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Runtime / plan                                     | Node, **free**                          | No Docker needed for a Node app                                                                    |
+| Build command                                      | `npm ci --include=dev && npm run build` | Installs everything (Vite is a dev dependency), downloads MongoDB, builds React into `client/dist` |
+| Start command                                      | `node server/src/server.js`             | Starts API + front end. Uses Render's `PORT` automatically                                         |
+| Health check                                       | `/api/health-check`                     | Render waits for this before sending visitors                                                      |
+| `JWT_SECRET`                                       | generated by Render                     | A random secret that is never stored in git                                                        |
+| `LOCAL_DB_PERSIST=false`, `LOCAL_DB_CACHE_GB=0.25` |                                         | In-memory DB with a small cache, so it fits in 512 MB RAM (about 320 MB used)                      |
+| `MONGOMS_DOWNLOAD_DIR`                             | inside the project folder               | Only the project folder is kept from build time to run time on Render                              |
+
+A CI job (**Render production smoke test**) runs these same build and start commands on every
+push and checks that the site, the API and the demo logins work.
+
+### Step by step (about 10 minutes, no credit card)
+
+1. **Push the code to GitHub.** It's already in `akahilbatth62-bit/senior-care-app` (branch `main`).
+2. **Create a Render account** at <https://render.com> → **Get Started** → **Sign up with GitHub**
+   (the easiest way to connect your repositories).
+3. In the Render dashboard click **New +** (top right) → **Blueprint**.
+4. **Connect your repository.** If it isn't listed, click **Configure account** / _Connect
+   GitHub_, give Render access to `senior-care-app`, then pick it from the list.
+5. Render reads `render.yaml` and shows one service called **careconnect** (Free plan).
+   Give the Blueprint any name (e.g. `careconnect`), leave branch `main`, and click
+   **Deploy Blueprint** (or **Apply**).
+6. **Wait for the first deploy** (about 3–6 minutes). Click the **careconnect** service → **Logs**.
+   It's ready when you see:
+
+   ```
+   ✔ MongoDB connected – mode: local (in-memory)
+   ✔ Empty local database – demo data loaded (see README for demo logins)
+   ✔ CareConnect listening on port 10000 (API under /api)
+   ```
+
+   Your public URL is at the top of the service page, e.g. `https://careconnect-xxxx.onrender.com`.
+   Open it and log in with a [demo login](#demo-logins).
+
+7. _(Optional: keep data permanently.)_ Create a free MongoDB Atlas cluster
+   ([steps below](#using-mongodb-atlas-real-deployment)). In Atlas **Network Access**, allow
+   `0.0.0.0/0`, because Render's free IPs change. Then in Render: service → **Environment** →
+   **Add Environment Variable** → `MONGODB_URI` = your connection string → **Save Changes**.
+   The app will use Atlas instead of the in-memory DB. Load the demo data once by running
+   `npm run seed` on your computer with the same `MONGODB_URI` in `server/.env`.
+
+**Every push to `main` redeploys automatically** (`autoDeploy: true`). You can also click
+**Manual Deploy → Deploy latest commit**.
+
+### Good to know (free plan)
+
+- **First visit after a break is slow (about 30–60 seconds).** The free service sleeps after 15
+  minutes of no traffic. The next visit wakes it up, restarts the app, and reloads the demo data.
+  Open the site a minute before showing it to someone.
+- **Data resets** on every restart or wake-up (unless you added `MONGODB_URI`).
+- **Troubleshooting:**
+  - _Build fails:_ open **Events → the failed deploy → Logs** and read the first red error.
+    `npm ci` errors usually mean `package-lock.json` wasn't committed.
+  - _"Exited with status 1" at start:_ check the logs for `JWT_SECRET must be set…`. In that case,
+    make sure the `JWT_SECRET` variable exists (Environment tab → **Generate**).
+  - _Out of memory:_ make sure `LOCAL_DB_CACHE_GB=0.25` is set, or switch to Atlas (step 7).
+  - _Page shows "Not Found" JSON:_ you opened a URL starting with `/api` that doesn't exist.
+    Open the root URL instead.
+- **Manual setup without the Blueprint:** New + → **Web Service** → pick the repo, Runtime
+  **Node**, Build command and Start command as in the table above, Instance type **Free**, Health
+  check path `/api/health-check`, and add the environment variables from `render.yaml`. For
+  `JWT_SECRET`, click **Generate**.
 
 ## Using MongoDB Atlas (real deployment)
 
@@ -210,9 +291,10 @@ More seeded users: seniors `rajinder@`, `eleanor@`, `giuseppe@`; caregivers `jam
    a strong `JWT_SECRET` and `CLIENT_ORIGIN`.
 6. Optional: run `npm run seed` once to load the demo data into Atlas. **It wipes the database first.**
 
-Typical hosting setup: API on Render, Railway or Fly.io (`npm start`); client on Netlify or
-Vercel (`npm run build`, publish `client/dist`, set `VITE_API_URL`, and add a single-page-app
-rewrite to `index.html`).
+Hosting: see [Deploy for free on Render](#deploy-for-free-on-render). On any other Node host the
+same two commands work (`npm ci --include=dev && npm run build`, then
+`node server/src/server.js`). The client can also be hosted separately (Netlify or Vercel) by
+setting `VITE_API_URL` and `CLIENT_ORIGIN`.
 
 ## npm scripts
 
@@ -288,8 +370,8 @@ stack trace sent to the browser).
 ## Testing
 
 ```bash
-npm test               # everything (98 tests)
-npm run test:server    # 83 API tests – Jest + Supertest
+npm test               # everything (103 tests)
+npm run test:server    # 88 API tests – Jest + Supertest
 npm run test:client    # 15 component tests – Vitest + React Testing Library
 ```
 
@@ -308,6 +390,8 @@ is emptied after each test, so tests are independent and never touch your demo d
 - **Bookings:** availability windows, overlap (409) vs adjacent slots, the role-based status
   transitions, completing only on or after the date.
 - **Help requests, reviews, reports, search, profiles**, and a seed-script smoke test.
+- **Production serving:** `index.html` at `/`, the single-page-app fallback for React routes,
+  long-term caching for hashed assets, and unknown `/api` routes still returning JSON 404.
 
 **Client tests** (`client/src/**/__tests__`) render components in jsdom and interact with them the
 way a user would (by label and role), which also checks accessibility: the password checklist,
@@ -322,7 +406,8 @@ announcements, errors) and sign-up form validation.
 > download mirror with `MONGOMS_DOWNLOAD_MIRROR`.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, format check, both test
-suites and the production build on **Ubuntu and Windows** with Node 22 and 24, on every push.
+suites and the production build on **Ubuntu and Windows** with Node 22 and 24, plus a **Render
+production smoke test** (the exact build and start commands from `render.yaml`), on every push.
 
 ## Accessibility
 
@@ -364,11 +449,12 @@ Known gaps: no formal audit with real assistive-technology users yet, and no dar
 ```
 senior-care-app/
 ├── package.json            # npm workspaces + "setup", "dev", "test", "lint", "seed"
+├── render.yaml             # free Render deployment (one web service)
 ├── scripts/setup.js        # creates .env files (works on Windows)
 ├── .github/workflows/ci.yml
 ├── server/
 │   ├── src/
-│   │   ├── app.js          # builds the Express app (used by tests)
+│   │   ├── app.js          # builds the Express app (API + serves client/dist in production)
 │   │   ├── server.js       # connects DB, auto-seeds in local mode, listens
 │   │   ├── config/         # env, db (Atlas or local fallback), constants
 │   │   ├── models/         # User, Medication, DoseLog, Appointment, Vital, Booking,
