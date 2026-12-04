@@ -1,0 +1,40 @@
+# Render "Blueprint": tells Render how to build and run CareConnect.
+# One FREE web service serves both the API (/api/...) and the built React app.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: careconnect
+    runtime: node
+    plan: free
+    # --include=dev: NODE_ENV=production would otherwise skip devDependencies,
+    # but Vite (a devDependency) is needed to build the React app.
+    # npm ci also downloads the MongoDB binary used by mongodb-memory-server.
+    buildCommand: npm ci --include=dev && npm run build
+    # Run node directly (not "npm start") to save ~40 MB of RAM on the free plan.
+    startCommand: node server/src/server.js
+    # Render pings this URL to know the app is up before sending traffic to it.
+    healthCheckPath: /api/health-check
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      # Render generates a long random secret for signing login tokens (never commit one).
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # No MONGODB_URI -> the app starts its own in-memory MongoDB and loads the demo data
+      # on every start. Free instances restart/sleep and their disk is wiped, so data resets
+      # (fine for a demo). To keep data, add MONGODB_URI (MongoDB Atlas free tier) later.
+      - key: LOCAL_DB_PERSIST
+        value: 'false'
+      # Keep MongoDB's memory small so everything fits in the free plan's 512 MB RAM.
+      - key: LOCAL_DB_CACHE_GB
+        value: '0.25'
+      # Download the MongoDB binary INSIDE the project folder during the build: on Render only
+      # the project folder (/opt/render/project/src) is kept from build time to run time.
+      - key: MONGOMS_DOWNLOAD_DIR
+        value: /opt/render/project/src/.mongodb-binaries
+      # Render sets PORT automatically; the server reads process.env.PORT.
